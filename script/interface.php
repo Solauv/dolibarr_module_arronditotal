@@ -7,6 +7,8 @@
 	dol_include_once('/commande/class/commande.class.php');
 	dol_include_once('/compta/facture/class/facture.class.php');
 
+	$langs->load("arronditotal@arronditotal");
+
 	$newTotal = GETPOST('newTotal');
 	$newTotal = price2num($newTotal);
 
@@ -41,6 +43,10 @@
 		}
 	}
 
+	$userMustRespectPriceMin = ((getDolGlobalString('MAIN_USE_ADVANCED_PERMS') && !$user->hasRight('produit', 'ignore_price_min_advance')) || !getDolGlobalString('MAIN_USE_ADVANCED_PERMS'));
+	$db->begin();
+	$errors = [];
+
 	$lastLine = false;
 	foreach ($object->lines as $line)
 	{
@@ -57,6 +63,10 @@
 
 		$pu = $pu * $coef; // on applique le coef de réduction
 		$pu = $pu / $tx_tva; // calcul du nouvel ht unitaire
+
+		if ($userMustRespectPriceMin) {
+			_checkMinPU($object, $line, $pu, $errors);
+		}
 
 		if (getDolGlobalString('ARRONDITOTAL_QTY_NEEDED_TO_UPDATE'))
 		{
@@ -102,6 +112,13 @@
 	else
 	{
 		setEventMessages($langs->trans('arronditotalErrorNoLine'), null, 'errors');
+	}
+
+	if (count($errors) > 0) {
+		$db->rollback();
+		setEventMessages($langs->trans('arronditotalInvalidTotalTargetPrice', _formatPrice($newTotal)), $errors, 'errors');
+	} else {
+		$db->commit();
 	}
 
 	function _exitOrNot(&$object, $className)
@@ -168,4 +185,38 @@
 		$outputlangs->setDefaultLang($langcode);
 
 		return $outputlangs;
+	}
+
+	function _formatPrice($price)
+	{
+		global $langs;
+
+		return price(round($price, 2), 0, $langs, 1, -1, -1, 'auto');
+	}
+
+	function _checkMinPu($object, $line, $pu, &$errors)
+	{
+		global $langs, $db;
+
+		// Check new PU is NOT <= than product min price
+		if (isset($line->fk_product)) {
+			$product = new Product($db);
+			$resproduct = $product->fetch($line->fk_product);
+			if ($resproduct) {
+				$price_min = $product->price_min;
+				$remise_percent = $line->remise_percent;
+				if (!isset($object->thirdparty)) {
+					$object->fetch_thirdparty();
+				}
+				if (getDolGlobalString('PRODUIT_MULTIPRICES') && !empty($object->thirdparty->price_level)) {
+					$price_min = $product->multiprices_min[$object->thirdparty->price_level];
+				}
+
+				$targetPuWithDiscount = ((float) price2num($pu) * (1 - (float) $remise_percent / 100));
+
+				if ($pu && $price_min && (price2num($targetPuWithDiscount) < (float) price2num($price_min))) {
+					$errors[] = '- '. lcfirst($langs->trans('arronditotalProductMinAuthorizedPrice', $product->label, _formatPrice($targetPuWithDiscount), _formatPrice($price_min)));
+				}
+			}
+		}
 	}

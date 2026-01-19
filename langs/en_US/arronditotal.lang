@@ -22,3 +22,5 @@ arronditotalNewTotalTTC=New total TTC
 arronditotalErrorNoLine=Error : no line found to calculate the new total
 arronditotalErrorObjectNotDraft=Error : the document is not draft status
 arronditotalErrorTypeInvoice=Error : the type of invoice is not compatible with the functionality
+arronditotalProductMinAuthorizedPrice = The unit price of %s calculated at %s (after discount) must be greater than or equal to %s
+arronditotalInvalidTotalTargetPrice = The target price of %s cannot be applied because one or more products would fall below their minimum price:

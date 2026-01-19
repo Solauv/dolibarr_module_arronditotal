@@ -22,3 +22,5 @@ arronditotalNewTotalTTC=Nouveau total TTC
 arronditotalErrorNoLine=Erreur : aucune ligne trouvée pour recalculer le total
 arronditotalErrorObjectNotDraft=Erreur : le document n'est pas à l'état brouillon
 arronditotalErrorTypeInvoice=Erreur : le type de facture n'est pas compatible avec la fonctionnalité
+arronditotalProductMinAuthorizedPrice = Le prix unitaire de %s calculé à %s (après réduction) doit être supérieur ou égal à %s
+arronditotalInvalidTotalTargetPrice = Le prix cible de %s ne peut pas être appliqué car un ou plusieurs produits passeraient sous leur prix minimum :
